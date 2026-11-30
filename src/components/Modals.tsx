@@ -724,11 +724,13 @@ interface EventModalProps {
 export const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave }) => {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [postpaid, setPostpaid] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setName("");
       setAmount("");
+      setPostpaid(false);
     }
   }, [isOpen]);
 
@@ -741,6 +743,7 @@ export const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave 
     onSave({
       name: name.trim(),
       amount: amtNum,
+      ...(postpaid ? { postpaid: true, paid: false } : {}),
     });
     onClose();
   };
@@ -779,6 +782,19 @@ export const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave 
                   onChange={(e) => setAmount(e.target.value)}
                   className={styles.inputMono}
               />
+            </div>
+
+            <div>
+              <label className={styles.label}>결제 방식</label>
+              <div className={styles.payTypeRow}>
+                {([false, true] as const).map((v) => (
+                    <button key={String(v)} type="button" onClick={() => setPostpaid(v)}
+                            className={styles.cycleSelectBtn} data-active={postpaid === v}>
+                      {v ? "후불" : "선불"}
+                    </button>
+                ))}
+              </div>
+              {postpaid && <p className={styles.hintSlate}>결제 완료로 바꾸기 전까지 지출 탭 미결제 금액에 포함돼요.</p>}
             </div>
 
             <div className={styles.actions}>

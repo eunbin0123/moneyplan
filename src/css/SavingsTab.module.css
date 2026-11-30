@@ -136,3 +136,7 @@
 .listGap { display: flex; flex-direction: column; gap: 0.5rem; }
 .listGapSm { display: flex; flex-direction: column; gap: 0.25rem; }
 .listGapMd { display: flex; flex-direction: column; gap: 0.75rem; }
+/* 경조사비 후불 배지 — 눌러서 결제 완료 전환 */
+.eventPayBadge { padding: 0.1875rem 0.5rem; font-size: var(--fs-tiny); font-weight: var(--fw-bold); border-radius: var(--radius-pill); border: var(--hairline); cursor: pointer; white-space: nowrap; transition: var(--t-base); }
+.eventPayBadge[data-paid="false"] { background-color: var(--c-card); color: var(--c-red); border-color: var(--c-red); }
+.eventPayBadge[data-paid="true"] { background-color: var(--c-bg-muted); color: var(--c-text-muted); border-color: transparent; }

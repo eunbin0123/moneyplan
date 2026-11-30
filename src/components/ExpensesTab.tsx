@@ -17,6 +17,7 @@ interface ExpensesTabProps {
     onDeleteIncome: (id: string) => void;
     isMonthNavOpen: boolean;
     allExpenses?: { date: string; amount: number; checked?: boolean; paid?: boolean; settleAmount?: number }[];
+    unpaidEvents?: { name: string; amount: number }[]; // 후불 경조사비 중 아직 결제 안 된 항목 (전체 달)
     dayMemos?: Record<string, string>;
     onUpdateDayMemo?: (date: string, memo: string) => void;
 }
@@ -34,6 +35,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                                                             onDeleteIncome,
                                                             isMonthNavOpen,
                                                             allExpenses = [],
+                                                            unpaidEvents = [],
                                                             dayMemos = {},
                                                             onUpdateDayMemo,
                                                         }) => {
@@ -92,8 +94,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
     // 전체 달 합산 (이전 달 미결제 포함)
     // 앞으로 나갈 카드값이므로 생활비 초과(당겨쓰기) 여부와 상관없이 전액 합산한다.
     const unpaidItems = allExpenses.filter((e) => e.checked !== false && e.paid !== true);
-    const unpaidTotal = unpaidItems.reduce((sum, e) => sum + e.amount, 0);
-    const unpaidCount = unpaidItems.length;
+    // 후불 경조사비도 결제 전까지 미결제에 더한다
+    const unpaidTotal = unpaidItems.reduce((sum, e) => sum + e.amount, 0) + unpaidEvents.reduce((sum, e) => sum + e.amount, 0);
+    const unpaidCount = unpaidItems.length + unpaidEvents.length;
     const unpaidHasSplit = unpaidItems.some((e) => (e.settleAmount || 0) > 0);
 
     // 이체 필요 집계: 체크를 아예 하지 않아 아직 통장에 돈을 옮겨두지 않은 항목 (전체 달 합산)
@@ -218,7 +221,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                     </span>
                     <span className={styles.unpaidText}>
                         미결제 {unpaidCount}건 · {formatCurrency(unpaidTotal)}
-                        {unpaidHasSplit && <span className={styles.unpaidNote}> (정산분 포함)</span>}
+                        {(unpaidHasSplit || unpaidEvents.length > 0) && (
+                            <span className={styles.unpaidNote}> ({[unpaidHasSplit && "정산분", unpaidEvents.length > 0 && "경조사비"].filter(Boolean).join("·")} 포함)</span>
+                        )}
                     </span>
                 </div>
             </div>

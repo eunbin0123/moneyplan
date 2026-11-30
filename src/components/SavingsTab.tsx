@@ -15,6 +15,7 @@ interface SavingsTabProps {
     onEditFixedDefaults?: () => void;
     onAddEvent: () => void;
     onDeleteEvent: (idx: number) => void;
+    onToggleEventPaid?: (idx: number) => void;
     onUpdateSalary: (amount: number) => void;
     activeSubTab?: "distribution" | "fixed" | "event" | "installment" | "debt";
     onSubTabChange?: (tab: "distribution" | "fixed" | "installment") => void;
@@ -44,6 +45,7 @@ export const SavingsTab: React.FC<SavingsTabProps> = ({
                                                           onEditFixedDefaults,
                                                           onAddEvent,
                                                           onDeleteEvent,
+                                                          onToggleEventPaid,
                                                           onUpdateSalary,
                                                           activeSubTab = "distribution",
                                                           onSubTabChange,
@@ -445,6 +447,12 @@ export const SavingsTab: React.FC<SavingsTabProps> = ({
                                     <div key={idx} className={styles.eventRow}>
                                         <span className={styles.eventName}>{e.name}</span>
                                         <div className={styles.eventRight}>
+                                            {e.postpaid && (
+                                                <button type="button" className={styles.eventPayBadge} data-paid={!!e.paid}
+                                                        onClick={() => onToggleEventPaid?.(idx)} title="눌러서 결제 완료 / 미결제 전환">
+                                                    {e.paid ? "후불 · 결제완료" : "후불 · 미결제"}
+                                                </button>
+                                            )}
                                             <span className={styles.eventAmount}>-{formatCurrency(e.amount)}</span>
                                             <button className={styles.btnDelete} onClick={() => onDeleteEvent(idx)}>삭제</button>
                                         </div>

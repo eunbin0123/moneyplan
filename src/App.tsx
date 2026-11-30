@@ -506,6 +506,16 @@ export default function App() {
     });
   };
 
+  const handleToggleEventPaid = (idx: number) => {
+    setBudgetState((prev) => {
+      const copy = { ...prev };
+      const mD = { ...copy[currentMonth] };
+      mD.events = (mD.events || []).map((e, i) => (i === idx ? { ...e, paid: !e.paid } : e));
+      copy[currentMonth] = mD;
+      return copy;
+    });
+  };
+
   const handleDeleteEvent = (idx: number) => {
     setBudgetState((prev) => {
       const copy = { ...prev };
@@ -1101,6 +1111,7 @@ export default function App() {
                       dayMemos={activeData.dayMemos || {}}
                       onUpdateDayMemo={handleUpdateDayMemo}
                       allExpenses={Object.values(budgetState).flatMap(md => md.expenses || [])}
+                      unpaidEvents={(Object.values(budgetState) as MonthData[]).flatMap(md => (md.events || []).filter(e => e.postpaid && !e.paid))}
                       onAddIncome={() => { setEditingIncomeId(null); setIsIncomeModalOpen(true); }}
                       onEditIncome={(id) => { setEditingIncomeId(id); setIsIncomeModalOpen(true); }}
                       onDeleteIncome={handleDeleteIncome}
@@ -1116,7 +1127,7 @@ export default function App() {
                               onAddFixed={() => { setEditingFixedIdx(null); setIsFixedModalOpen(true); }}
                               onEditFixed={(idx) => { setEditingFixedIdx(idx); setIsFixedModalOpen(true); }}
                               onDeleteFixed={handleDeleteFixed} onAddEvent={() => setIsEventModalOpen(true)}
-                              onDeleteEvent={handleDeleteEvent} onUpdateSalary={handleUpdateSalary}
+                              onDeleteEvent={handleDeleteEvent} onToggleEventPaid={handleToggleEventPaid} onUpdateSalary={handleUpdateSalary}
                               activeSubTab="distribution" installments={allInstallments}
                               activeMonth={currentMonth} debts={currentMonthDebts}
                               onToggleInstallment={handleToggleInstallment} onToggleDebt={handleToggleDebt}
@@ -1130,7 +1141,7 @@ export default function App() {
                               onAddFixed={() => { setEditingFixedIdx(null); setIsFixedModalOpen(true); }}
                               onEditFixed={(idx) => { setEditingFixedIdx(idx); setIsFixedModalOpen(true); }}
                               onDeleteFixed={handleDeleteFixed} onAddEvent={() => setIsEventModalOpen(true)}
-                              onDeleteEvent={handleDeleteEvent} onUpdateSalary={handleUpdateSalary}
+                              onDeleteEvent={handleDeleteEvent} onToggleEventPaid={handleToggleEventPaid} onUpdateSalary={handleUpdateSalary}
                               activeSubTab="fixed" installments={allInstallments}
                               onEditFixedDefaults={() => setIsFixedDefaultsOpen(true)}
                               activeMonth={currentMonth} debts={currentMonthDebts}
@@ -1142,7 +1153,7 @@ export default function App() {
                               onAddFixed={() => { setEditingFixedIdx(null); setIsFixedModalOpen(true); }}
                               onEditFixed={(idx) => { setEditingFixedIdx(idx); setIsFixedModalOpen(true); }}
                               onDeleteFixed={handleDeleteFixed} onAddEvent={() => setIsEventModalOpen(true)}
-                              onDeleteEvent={handleDeleteEvent} onUpdateSalary={handleUpdateSalary}
+                              onDeleteEvent={handleDeleteEvent} onToggleEventPaid={handleToggleEventPaid} onUpdateSalary={handleUpdateSalary}
                               activeSubTab="event" installments={allInstallments}
                               activeMonth={currentMonth} debts={currentMonthDebts}
                               onToggleInstallment={handleToggleInstallment} onToggleDebt={handleToggleDebt}
@@ -1153,7 +1164,7 @@ export default function App() {
                               onAddFixed={() => { setEditingFixedIdx(null); setIsFixedModalOpen(true); }}
                               onEditFixed={(idx) => { setEditingFixedIdx(idx); setIsFixedModalOpen(true); }}
                               onDeleteFixed={handleDeleteFixed} onAddEvent={() => setIsEventModalOpen(true)}
-                              onDeleteEvent={handleDeleteEvent} onUpdateSalary={handleUpdateSalary}
+                              onDeleteEvent={handleDeleteEvent} onToggleEventPaid={handleToggleEventPaid} onUpdateSalary={handleUpdateSalary}
                               activeSubTab="installment" installments={allInstallments}
                               activeMonth={currentMonth} debts={currentMonthDebts}
                               onToggleInstallment={handleToggleInstallment} onToggleDebt={handleToggleDebt}
@@ -1170,7 +1181,7 @@ export default function App() {
                               onAddFixed={() => { setEditingFixedIdx(null); setIsFixedModalOpen(true); }}
                               onEditFixed={(idx) => { setEditingFixedIdx(idx); setIsFixedModalOpen(true); }}
                               onDeleteFixed={handleDeleteFixed} onAddEvent={() => setIsEventModalOpen(true)}
-                              onDeleteEvent={handleDeleteEvent} onUpdateSalary={handleUpdateSalary}
+                              onDeleteEvent={handleDeleteEvent} onToggleEventPaid={handleToggleEventPaid} onUpdateSalary={handleUpdateSalary}
                               activeSubTab="debt" installments={allInstallments}
                               activeMonth={currentMonth} debts={currentMonthDebts}
                               onToggleInstallment={handleToggleInstallment} onToggleDebt={handleToggleDebt}

@@ -13,6 +13,8 @@ export interface FixedExpense {
 export interface EventExpense {
   name: string;
   amount: number;
+  postpaid?: boolean; // 후불(카드 등) — 결제 전까지 미결제 금액에 포함. 없으면 선불
+  paid?: boolean;     // 후불 항목의 결제 완료 여부
 }
 
 export interface BudgetCycle {

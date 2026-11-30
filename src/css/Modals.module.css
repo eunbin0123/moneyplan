@@ -183,3 +183,5 @@
 .defaultsAdd { display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-deepgreen); background-color: var(--c-bg-soft); border: none; border-radius: var(--radius-pill); padding: 0.4375rem 0.875rem; cursor: pointer; transition: var(--t-base); }
 .defaultsAdd:hover { background-color: var(--c-purplegrey); }
 .defaultsTools .revertBtn { margin-top: 0; }
+
+.payTypeRow { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
