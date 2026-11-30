@@ -672,6 +672,7 @@ export default function App() {
   const allCycles = months.flatMap((m) =>
       (budgetState[m]?.cycles || []).map((c) => ({ month: m, start: c.start, end: c.end, label: c.label })));
   const allPlans: PlannedExpense[] = (Object.values(budgetState) as MonthData[]).flatMap((md) => md.plans || []);
+  const allExpenses = months.flatMap((m) => budgetState[m]?.expenses || []);
 
   const handleDeletePlan = (id: string) => {
     setBudgetState((prev) => {
@@ -1083,6 +1084,7 @@ export default function App() {
                       onToggleDayHoliday={handleToggleDayHoliday}
                       plans={allPlans}
                       allCycles={allCycles}
+                      allExpenses={allExpenses}
                       onAddPlan={handleAddPlan}
                       onDeletePlan={handleDeletePlan}
                   />

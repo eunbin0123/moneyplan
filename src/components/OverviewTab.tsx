@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { MonthData, InstallmentItem, DebtItem, PlannedExpense } from "../types";
+import { MonthData, InstallmentItem, DebtItem, PlannedExpense, ExpenseItem } from "../types";
 import { BookOpen, Calendar, CalendarRange, CreditCard, HandCoins, LucideIcon, Plus, X } from "lucide-react";
 import styles from "../css/OverviewTab.module.css";
 import { getPayday, isSameDay } from "../utils/payday";
@@ -57,6 +57,7 @@ interface OverviewTabProps {
   allCycles?: { month: string; start: string; end: string; label: string }[];
   onAddPlan?: (date: string, name: string, amount: number) => void;
   onDeletePlan?: (id: string) => void;
+  allExpenses?: ExpenseItem[];   // 모든 달의 생활비 지출 — 달력 앞 칸(지난달 날짜) 표시용
 }
 
 // 예상 지출 표시 여부 — 기기별 보기 설정이라 localStorage에만 둔다
@@ -70,7 +71,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                                                           installments = [], debts = [],
                                                           dayMemos = {}, onUpdateDayMemo,
                                                           dayHolidays = [], onToggleDayHoliday,
-                                                          plans = [], allCycles = [], onAddPlan, onDeletePlan,
+                                                          plans = [], allCycles = [], onAddPlan, onDeletePlan, allExpenses,
                                                         }) => {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [showPlans, setShowPlans] = useState(readPlansVisible);
@@ -151,19 +152,22 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const firstDay = new Date(calYear, calMonth - 1, 1).getDay();
   const daysInMonth = new Date(calYear, calMonth, 0).getDate();
   const todayStr = localDateStr();
-  const paydayOfMonth = getPayday(calYear, calMonth - 1).getDate();
-  const paydayStr = `${calYear}-${String(calMonth).padStart(2, "0")}-${String(paydayOfMonth).padStart(2, "0")}`;
-  const cycleStartDates = new Set((data.cycles || []).map(c => c.start));
+  const toDateStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  // 이번 달 월급날 + 앞 칸에 보이는 지난달 월급날
+  const paydayStrs = new Set([toDateStr(getPayday(calYear, calMonth - 1)), toDateStr(getPayday(calYear, calMonth - 2))]);
+  const cycleStartDates = new Set([...(data.cycles || []).map(c => c.start), ...allCycles.map(c => c.start)]);
   const publicHolidays = useKoreanHolidays(calYear);
   const manualHolidays = new Set(dayHolidays);
-  const isRedDay = (dateStr: string, day: number) =>
-      (firstDay + day - 1) % 7 === 0 || !!publicHolidays[dateStr] || manualHolidays.has(dateStr);
+  const isRedDay = (dateStr: string) =>
+      new Date(dateStr + "T00:00:00").getDay() === 0 || !!publicHolidays[dateStr] || manualHolidays.has(dateStr);
 
-  const getDayExps = (day: number) => {
-    const dateStr = `${calYear}-${String(calMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    return (data.expenses || []).filter(e => e.date === dateStr && e.checked !== false);
-  };
-  const getDayTotal = (day: number) => getDayExps(day).reduce((s, e) => s + (e.amount - (e.settleAmount || 0)), 0);
+  // 달력 첫 주 빈칸에 들어가는 지난달 날짜들 (예: 12월 달력의 11/29, 11/30)
+  const leadingDates = Array.from({ length: firstDay }, (_, i) => toDateStr(new Date(calYear, calMonth - 1, i - firstDay + 1)));
+
+  // 지난달 날짜 칸의 지출은 다른 달 데이터에 있을 수 있어서 전체 지출에서 날짜로 찾는다
+  const expensePool = allExpenses ?? data.expenses ?? [];
+  const getDayExps = (dateStr: string) => expensePool.filter(e => e.date === dateStr && e.checked !== false);
+  const getDayTotal = (dateStr: string) => getDayExps(dateStr).reduce((s, e) => s + (e.amount - (e.settleAmount || 0)), 0);
   const getDayPlans = (dateStr: string) => plans.filter(p => p.date === dateStr);
   // 토글 옆 합계: 선택한 날짜(없으면 오늘)가 속한 "몇 월 몇 주기"의 예상 지출만.
   // 그 날짜가 어느 주기에도 없으면 보고 있는 달 전체 합계.
@@ -360,19 +364,19 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             ))}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)" }}>
-            {Array.from({ length: firstDay }).map((_, i) => <div key={`b${i}`} />)}
-            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
-              const dateStr = `${calYear}-${String(calMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-              const dayExps = getDayExps(day);
-              const total = getDayTotal(day);
+            {[...leadingDates, ...Array.from({ length: daysInMonth }, (_, i) => `${monthPrefix}${String(i + 1).padStart(2, "0")}`)].map(dateStr => {
+              const day = parseInt(dateStr.slice(8), 10);
+              const isOtherMonth = !dateStr.startsWith(monthPrefix);
+              const dayExps = getDayExps(dateStr);
+              const total = getDayTotal(dateStr);
               const isToday = dateStr === todayStr;
               const isSelected = selectedDate === dateStr;
-              const isPayday = dateStr === paydayStr;
+              const isPayday = paydayStrs.has(dateStr);
               const isCycleStart = cycleStartDates.has(dateStr) && !isPayday;
-              const isRed = isRedDay(dateStr, day);
+              const isRed = isRedDay(dateStr);
               const planTotal = showPlans ? getDayPlans(dateStr).reduce((s, p) => s + p.amount, 0) : 0;
               return (
-                  <div key={day}
+                  <div key={dateStr}
                        onClick={() => setSelectedDate(isSelected ? null : dateStr)}
                        style={{
                          height: "96px", padding: "5px 4px", cursor: "pointer",
@@ -383,7 +387,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   >
                     {/* 상단: 날짜 + 건수 */}
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                      <div style={{ fontSize: "0.75rem", fontWeight: isToday ? 700 : 400, color: isRed ? "var(--c-holiday)" : isToday || isSelected ? "var(--c-green)" : "var(--c-deepgreen)", textDecoration: isRed && (isToday || isSelected) ? "underline" : "none", lineHeight: 1 }}>{day}</div>
+                      <div style={{ fontSize: "0.75rem", fontWeight: isToday ? 700 : 400, color: isRed ? "var(--c-holiday)" : isToday || isSelected ? "var(--c-green)" : "var(--c-deepgreen)", textDecoration: isRed && (isToday || isSelected) ? "underline" : "none", lineHeight: 1, opacity: isOtherMonth && !isToday && !isSelected ? 0.45 : 1 }}>{day}</div>
                       {dayExps.length > 0 && <div style={{ fontSize: "0.48rem", color: "var(--c-text-faint)", lineHeight: 1 }}>{dayExps.length}건</div>}
                     </div>
                     {/* 중간: 뱃지 + 금액 */}
@@ -414,7 +418,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           {selectedDate && (
               <div style={{ marginTop: "0.75rem", borderTop: "var(--hairline)", paddingTop: "0.75rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-                  <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: isRedDay(selectedDate, parseInt(selectedDate.slice(8))) ? "var(--c-holiday)" : "var(--c-deepgreen)" }}>
+                  <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: isRedDay(selectedDate) ? "var(--c-holiday)" : "var(--c-deepgreen)" }}>
                     {selectedDate.slice(5).replace("-", "/")}
                     {publicHolidays[selectedDate] && (
                         <span style={{ marginLeft: "0.4rem", fontSize: "var(--fs-xs)", fontWeight: 500 }}>{publicHolidays[selectedDate]}</span>
@@ -443,9 +447,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     rows={2}
                     style={{ width: "100%", fontSize: "var(--fs-xs)", padding: "0.4rem 0.6rem", borderRadius: "6px", border: "var(--border-base)", background: "var(--c-bg-soft)", color: "var(--c-deepgreen)", outline: "none", boxSizing: "border-box", marginBottom: "0.5rem", resize: "none", lineHeight: 1.5, fontFamily: "inherit" }}
                 />
-                {getDayExps(parseInt(selectedDate.slice(8))).length > 0 && (
+                {getDayExps(selectedDate).length > 0 && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
-                      {getDayExps(parseInt(selectedDate.slice(8))).map((e, i) => (
+                      {getDayExps(selectedDate).map((e, i) => (
                           <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--fs-xs)", color: "var(--c-deepgreen)" }}>
                             <span>{e.name}{e.memo && <span style={{ color: "var(--c-text-faint)", marginLeft: "0.3rem" }}>{e.memo}</span>}</span>
                             <span style={{ color: "var(--c-red)", fontWeight: 600 }}>-{formatCurrency(e.amount - (e.settleAmount || 0))}</span>
