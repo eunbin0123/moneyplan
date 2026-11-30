@@ -3,6 +3,7 @@ import { X, HelpCircle, Save, Plus, Trash2 } from "lucide-react";
 import { ExpenseItem, FixedExpense, BudgetCycle, EventExpense, IncomeItem, InstallmentItem, DebtItem } from "../types";
 import styles from "../css/Modals.module.css";
 import { localMonthStr } from "../utils/date";
+import { getPayday } from "../utils/payday";
 
 // ==========================================
 // 1. EXPENSE ADD / EDIT MODAL
@@ -49,12 +50,15 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       const todayStr = `${yr}-${mo}-${dy}`;
 
       if (defaultMonthStr) {
-        if (todayStr.startsWith(defaultMonthStr)) {
-          setDate(todayStr);
-        } else {
-          // Default to the first day of the selected month
-          setDate(`${defaultMonthStr}-01`);
-        }
+        // 가계부 달의 기간은 "지난달 월급날 ~ 이번 달 월급날 전날" (예: 12월 = 11/30 ~ 12/30)
+        // 오늘이 그 기간 안이면 오늘, 아니면 그 달의 첫날(지난달 월급날)로 둔다
+        const [y, m] = defaultMonthStr.split("-").map(Number);
+        const toStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const start = toStr(getPayday(y, m - 2));
+        const endDate = getPayday(y, m - 1);
+        endDate.setDate(endDate.getDate() - 1);
+        const end = toStr(endDate);
+        setDate(todayStr >= start && todayStr <= end ? todayStr : start);
       } else {
         setDate(todayStr);
       }
